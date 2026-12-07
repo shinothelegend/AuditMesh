@@ -1,0 +1,11 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -37,7 +37,7 @@
+ 
+     /// Withdraw exactly `assets` wei, burning the shares they are worth.
+     function withdraw(uint256 assets) external returns (uint256 burned) {
+-        burned = assets * totalShares / totalAssets();
++        burned = (assets * totalShares + totalAssets() - 1) / totalAssets();
+         shares[msg.sender] -= burned;
+         totalShares -= burned;
+         (bool ok, ) = msg.sender.call{value: assets}("");

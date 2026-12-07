@@ -1,0 +1,58 @@
+{
+  "seedId": "rounding-direction",
+  "name": "YieldVault",
+  "vulnClass": "rounding-direction",
+  "invariant": "Assets only leave in exchange for shares: the vault's share price (assets per share) never falls.",
+  "renames": {
+    "YieldVault": [
+      "YieldVault",
+      "ShareVault",
+      "EarnPool",
+      "StakeJar",
+      "GrowthFund"
+    ],
+    "deposit": [
+      "deposit",
+      "enter",
+      "supply",
+      "join",
+      "stake"
+    ],
+    "redeem": [
+      "redeem",
+      "exitShares",
+      "burnShares",
+      "leave",
+      "cashShares"
+    ],
+    "withdraw": [
+      "withdraw",
+      "takeAssets",
+      "exitAmount",
+      "pullEth",
+      "unstake"
+    ],
+    "shares": [
+      "shares",
+      "units",
+      "stakeOf",
+      "slices",
+      "positions"
+    ],
+    "totalShares": [
+      "totalShares",
+      "totalUnits",
+      "supplyOf",
+      "sliceCount",
+      "issuedShares"
+    ]
+  },
+  "constants": {
+    "YIELD_MULTIPLE": [
+      10,
+      12,
+      16,
+      20
+    ]
+  }
+}
