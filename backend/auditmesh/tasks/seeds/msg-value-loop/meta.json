@@ -1,0 +1,51 @@
+{
+  "seedId": "msg-value-loop",
+  "name": "TicketBooth",
+  "vulnClass": "msg-value-loop",
+  "invariant": "Every sold ticket stays refundable: the booth's ETH balance is at least tickets sold times the price.",
+  "renames": {
+    "TicketBooth": [
+      "TicketBooth",
+      "SeatSeller",
+      "PassOffice",
+      "EntryKiosk",
+      "BoxOffice"
+    ],
+    "buy": [
+      "buy",
+      "purchase",
+      "order",
+      "book",
+      "reserve"
+    ],
+    "refund": [
+      "refund",
+      "returnTickets",
+      "cancel",
+      "giveBack",
+      "unbook"
+    ],
+    "tickets": [
+      "tickets",
+      "seats",
+      "passes",
+      "entries",
+      "stubs"
+    ],
+    "ticketsSold": [
+      "ticketsSold",
+      "seatsSold",
+      "issued",
+      "outstanding",
+      "soldCount"
+    ]
+  },
+  "constants": {
+    "SEED_TICKETS": [
+      10,
+      12,
+      15,
+      20
+    ]
+  }
+}

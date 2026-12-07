@@ -1,0 +1,12 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -11,8 +11,8 @@
+     event Refunded(address indexed buyer, uint256 count);
+ 
+     function buy(uint256 count) external payable {
++        require(msg.value == count * PRICE, "wrong payment");
+         for (uint256 i = 0; i < count; i++) {
+-            require(msg.value >= PRICE, "underpaid");
+             tickets[msg.sender] += 1;
+             ticketsSold += 1;
+         }
