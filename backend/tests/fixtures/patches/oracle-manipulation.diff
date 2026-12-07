@@ -1,0 +1,21 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -75,6 +75,7 @@
+     mapping(address => uint256) public debt;
+     uint256 public totalCollateral;
+     uint256 public totalDebt;
++    uint256 public constant PRICE_CAP = 1e15;
+ 
+     constructor(SimpleToken t, SpotPool p) {
+         token = t;
+@@ -90,7 +91,9 @@
+     }
+ 
+     function maxBorrow(address user) public view returns (uint256) {
+-        return collateral[user] * pool.spotPrice() / 1e18 * 75 / 100;
++        uint256 p = pool.spotPrice();
++        if (p > PRICE_CAP) p = PRICE_CAP;
++        return collateral[user] * p / 1e18 * 75 / 100;
+     }
+ 
+     function borrow(uint256 amount) external {

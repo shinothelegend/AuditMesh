@@ -1,0 +1,15 @@
+{
+  "seedId": "oracle-manipulation",
+  "name": "SpotLender",
+  "vulnClass": "oracle-manipulation",
+  "invariant": "Every loan must stay over-collateralised at the fair token price (0.001 ETH per token): total debt <= 75% of collateral value at the fair price.",
+  "renames": {
+    "SpotLender": ["SpotLender", "QuickLoans", "EthCredit", "LendDesk", "PawnShop"],
+    "SpotPool": ["SpotPool", "MiniAmm", "SwapPair", "EthTokenPool", "Market"],
+    "borrow": ["borrow", "drawLoan", "takeCredit", "loan", "advance"],
+    "depositCollateral": ["depositCollateral", "pledge", "postCollateral", "addCollateral", "lockTokens"],
+    "swapEthForToken": ["swapEthForToken", "buyToken", "ethToToken", "buy", "swapIn"],
+    "spotPrice": ["spotPrice", "price", "currentPrice", "quote", "tokenPrice"]
+  },
+  "constants": {"LENDER_LIQUIDITY": [30, 40, 50]}
+}
