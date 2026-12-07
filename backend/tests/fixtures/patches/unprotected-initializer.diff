@@ -1,0 +1,10 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -11,6 +11,7 @@
+     event Sent(address indexed to, uint256 amount);
+ 
+     function initialize(address newOwner, uint256 newLimit) external {
++        require(!initialized, "already initialized");
+         require(newOwner != address(0), "zero owner");
+         owner = newOwner;
+         sendLimit = newLimit;

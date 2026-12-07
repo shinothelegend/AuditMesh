@@ -1,0 +1,51 @@
+{
+  "seedId": "unprotected-initializer",
+  "name": "SmartWallet",
+  "vulnClass": "unprotected-initializer",
+  "invariant": "The wallet owner set at deployment keeps control; ETH only leaves through sends the owner makes.",
+  "renames": {
+    "SmartWallet": [
+      "SmartWallet",
+      "ProxyWallet",
+      "VaultAccount",
+      "SafeBox",
+      "TeamWallet"
+    ],
+    "initialize": [
+      "initialize",
+      "init",
+      "configure",
+      "bootstrap",
+      "setUpWallet"
+    ],
+    "sendFunds": [
+      "sendFunds",
+      "transferOut",
+      "pay",
+      "spend",
+      "execute"
+    ],
+    "sendLimit": [
+      "sendLimit",
+      "spendCap",
+      "maxSend",
+      "txLimit",
+      "allowanceCap"
+    ],
+    "owner": [
+      "owner",
+      "keeper",
+      "controller",
+      "operator",
+      "master"
+    ]
+  },
+  "constants": {
+    "SEED_FUNDS": [
+      20,
+      25,
+      30,
+      40
+    ]
+  }
+}
