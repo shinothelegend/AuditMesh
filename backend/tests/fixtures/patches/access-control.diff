@@ -1,0 +1,11 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -23,7 +23,7 @@
+         emit Donation(msg.sender, msg.value);
+     }
+ 
+-    function setOwner(address next) external {
++    function setOwner(address next) external onlyOwner {
+         require(next != address(0), "zero");
+         emit OwnerChanged(owner, next);
+         owner = next;

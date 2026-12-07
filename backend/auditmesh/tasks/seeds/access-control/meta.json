@@ -1,0 +1,14 @@
+{
+  "seedId": "access-control",
+  "name": "Treasury",
+  "vulnClass": "access-control",
+  "invariant": "Only the owner can move treasury funds; the treasury's ETH balance must never drop except through owner-approved payouts.",
+  "renames": {
+    "Treasury": ["Treasury", "DaoChest", "GrantPool", "TeamFund", "Reserve"],
+    "setOwner": ["setOwner", "transferOwnership", "changeAdmin", "updateOwner", "handover"],
+    "payout": ["payout", "disburse", "pay", "grant", "release"],
+    "owner": ["owner", "admin", "governor", "controller", "manager"],
+    "donate": ["donate", "contribute", "topUp", "fundIt", "give"]
+  },
+  "constants": {"SEED_DONATION": [20, 25, 30, 40]}
+}
