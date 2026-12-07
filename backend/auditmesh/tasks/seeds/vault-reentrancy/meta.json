@@ -1,0 +1,14 @@
+{
+  "seedId": "vault-reentrancy",
+  "name": "EtherVault",
+  "vulnClass": "reentrancy",
+  "invariant": "The vault's ETH balance must always be at least the sum of all user deposits.",
+  "renames": {
+    "EtherVault": ["EtherVault", "PiggyBank", "SavingsVault", "EthLocker", "DepositBox"],
+    "withdraw": ["withdraw", "withdrawAll", "redeem", "claimFunds", "pull"],
+    "deposit": ["deposit", "stash", "put", "fund", "lock"],
+    "balances": ["balances", "credit", "ledger", "shares", "owed"],
+    "totalDeposits": ["totalDeposits", "totalHeld", "sumBalances", "liabilities", "tvl"]
+  },
+  "constants": {"SEED_DEPOSIT": [10, 12, 15, 20]}
+}

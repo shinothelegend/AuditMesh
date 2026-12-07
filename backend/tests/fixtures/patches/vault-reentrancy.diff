@@ -1,0 +1,15 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -19,10 +19,10 @@
+     function withdraw() external {
+         uint256 amount = balances[msg.sender];
+         require(amount > 0, "nothing");
++        balances[msg.sender] = 0;
++        totalDeposits -= amount;
+         (bool ok, ) = msg.sender.call{value: amount}("");
+         require(ok, "send failed");
+-        balances[msg.sender] = 0;
+-        unchecked { totalDeposits -= amount; }
+         emit Withdrawn(msg.sender, amount);
+     }
+ }
