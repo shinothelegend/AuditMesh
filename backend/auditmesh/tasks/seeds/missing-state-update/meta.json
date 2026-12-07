@@ -1,0 +1,51 @@
+{
+  "seedId": "missing-state-update",
+  "name": "AirdropVault",
+  "vulnClass": "missing-state-update",
+  "invariant": "Each allocation can be paid out once: honest users' unclaimed allocations always stay fully funded.",
+  "renames": {
+    "AirdropVault": [
+      "AirdropVault",
+      "DropBox",
+      "RewardPot",
+      "GrantDrop",
+      "BountyChest"
+    ],
+    "allocate": [
+      "allocate",
+      "assign",
+      "grantTo",
+      "setReward",
+      "award"
+    ],
+    "claim": [
+      "claim",
+      "collect",
+      "payOut",
+      "harvest",
+      "release"
+    ],
+    "claimed": [
+      "claimed",
+      "paid",
+      "settled",
+      "redeemed",
+      "done"
+    ],
+    "allocation": [
+      "allocation",
+      "entitlement",
+      "rewardOf",
+      "share",
+      "owedTo"
+    ]
+  },
+  "constants": {
+    "USER_ALLOCATION": [
+      5,
+      6,
+      8,
+      10
+    ]
+  }
+}

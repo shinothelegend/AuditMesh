@@ -1,0 +1,10 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -30,6 +30,7 @@
+         require(!claimed[user], "already claimed");
+         uint256 amount = allocation[user];
+         require(amount > 0, "nothing to claim");
++        claimed[user] = true;
+         (bool ok, ) = user.call{value: amount}("");
+         require(ok, "send failed");
+         emit Claimed(user, amount);
