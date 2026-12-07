@@ -1,0 +1,26 @@
+[project]
+name = "auditmesh"
+version = "0.1.0"
+description = "AuditMesh: adversarial smart-contract exploit & patch Bittensor subnet (backend)"
+requires-python = ">=3.11"
+dependencies = [
+  "bittensor==11.3.8",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sse-starlette>=2.1",
+  "pydantic>=2.7",
+  "httpx>=0.27",
+  "anthropic>=2.17",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["auditmesh*", "neurons*", "api*"]
+
+[tool.setuptools.package-data]
+auditmesh = ["tasks/seeds/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
