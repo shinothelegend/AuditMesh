@@ -1,0 +1,18 @@
+# Validator-owned config. Miners never supply this file.
+[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+out = "out"
+cache = false
+offline = true
+ffi = false
+fs_permissions = []
+evm_version = "cancun"
+optimizer = false
+gas_limit = 1000000000
+block_gas_limit = 1000000000
+memory_limit = 134217728
+fuzz = { runs = 0 }
+invariant = { runs = 0 }
+remappings = ["amtest/=lib/amtest/"]
