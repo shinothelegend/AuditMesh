@@ -1,0 +1,18 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -41,13 +41,13 @@
+     }
+ 
+     function depositTokens(uint256 amount) external {
+-        token.transferFrom(msg.sender, address(this), amount);
++        require(token.transferFrom(msg.sender, address(this), amount), "transfer failed");
+         credits[msg.sender] += amount;
+     }
+ 
+     function withdrawTokens(uint256 amount) external {
+         require(credits[msg.sender] >= amount, "insufficient");
+         credits[msg.sender] -= amount;
+-        token.transfer(msg.sender, amount);
++        require(token.transfer(msg.sender, amount), "transfer failed");
+     }
+ }

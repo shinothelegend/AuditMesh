@@ -1,0 +1,14 @@
+{
+  "seedId": "unchecked-return",
+  "name": "TokenEscrow",
+  "vulnClass": "unchecked-return-value",
+  "invariant": "The escrow's token balance must always cover every user's credited balance.",
+  "renames": {
+    "TokenEscrow": ["TokenEscrow", "TokenBank", "Custody", "VaultX", "Safekeep"],
+    "LegacyToken": ["LegacyToken", "OldToken", "SoftToken", "QuietToken", "BoolToken"],
+    "depositTokens": ["depositTokens", "lodge", "credit", "putTokens", "save"],
+    "withdrawTokens": ["withdrawTokens", "takeOut", "debit", "getTokens", "exit"],
+    "credits": ["credits", "deposits", "holdings", "accounts", "stakes"]
+  },
+  "constants": {"SEED_TOKENS": [500, 800, 1000]}
+}
