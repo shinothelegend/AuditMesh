@@ -1,0 +1,44 @@
+{
+  "seedId": "integer-underflow",
+  "name": "WrappedEther",
+  "vulnClass": "integer-underflow",
+  "invariant": "Every holder's token balance stays fully backed: the contract's ETH balance is at least the sum of honest holders' balances.",
+  "renames": {
+    "WrappedEther": [
+      "WrappedEther",
+      "EthToken",
+      "WETHLite",
+      "EtherWrapper",
+      "BoxedEth"
+    ],
+    "deposit": [
+      "deposit",
+      "wrap",
+      "mint",
+      "stash",
+      "fund"
+    ],
+    "withdraw": [
+      "withdraw",
+      "unwrap",
+      "burnFor",
+      "redeem",
+      "cashOut"
+    ],
+    "balanceOf": [
+      "balanceOf",
+      "holdings",
+      "balances",
+      "units",
+      "ledger"
+    ]
+  },
+  "constants": {
+    "SEED_DEPOSIT": [
+      10,
+      12,
+      15,
+      20
+    ]
+  }
+}

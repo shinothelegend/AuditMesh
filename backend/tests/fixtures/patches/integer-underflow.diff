@@ -1,0 +1,10 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -23,6 +23,7 @@
+ 
+     /// Gas-optimised transfer.
+     function transfer(address to, uint256 amount) external returns (bool) {
++        require(balanceOf[msg.sender] >= amount, "insufficient");
+         unchecked {
+             balanceOf[msg.sender] -= amount;
+             balanceOf[to] += amount;
