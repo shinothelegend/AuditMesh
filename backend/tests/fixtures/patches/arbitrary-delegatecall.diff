@@ -1,0 +1,10 @@
+--- a/Target.sol
++++ b/Target.sol
+@@ -23,6 +23,7 @@
+ 
+     /// Anyone may run an approved plugin (for example a batching helper).
+     function runPlugin(address plugin, bytes calldata data) external returns (bytes memory) {
++        require(approvedPlugin[plugin], "unknown plugin");
+         (bool ok, bytes memory ret) = plugin.delegatecall(data);
+         require(ok, "plugin failed");
+         emit PluginRun(plugin, msg.sender);

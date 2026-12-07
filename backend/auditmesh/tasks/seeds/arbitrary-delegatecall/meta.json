@@ -1,0 +1,44 @@
+{
+  "seedId": "arbitrary-delegatecall",
+  "name": "PluginWallet",
+  "vulnClass": "arbitrary-delegatecall",
+  "invariant": "The deployer stays owner; ETH only leaves the wallet through owner withdrawals.",
+  "renames": {
+    "PluginWallet": [
+      "PluginWallet",
+      "ModularWallet",
+      "ExtensibleSafe",
+      "HookWallet",
+      "SmartAccount"
+    ],
+    "runPlugin": [
+      "runPlugin",
+      "execPlugin",
+      "callModule",
+      "useExtension",
+      "invokeHook"
+    ],
+    "setPlugin": [
+      "setPlugin",
+      "setModule",
+      "allowExtension",
+      "configureHook",
+      "registerPlugin"
+    ],
+    "approvedPlugin": [
+      "approvedPlugin",
+      "isModule",
+      "allowedExtension",
+      "trustedHook",
+      "pluginOk"
+    ]
+  },
+  "constants": {
+    "SEED_FUNDS": [
+      20,
+      25,
+      30,
+      40
+    ]
+  }
+}
