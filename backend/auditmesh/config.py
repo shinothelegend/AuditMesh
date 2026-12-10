@@ -16,6 +16,21 @@ envfile.load()  # backend/.env (or $AM_ENV_FILE); real environment wins, blank =
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 HARNESS_DIR = BACKEND_DIR / "sandbox" / "harness"
 SEEDS_DIR = Path(__file__).resolve().parent / "tasks" / "seeds"
+
+
+
+def _data_dir() -> Path:
+    """Runtime state (SQLite DBs, dev wallets). SQLite WAL locking fails across processes on a Windows drive
+    mounted in WSL (/mnt/c/...), so a checkout there keeps its state on the Linux disk instead."""
+    v = os.environ.get("AM_DATA_DIR", "").strip()
+    if v:
+        return Path(os.path.expanduser(v))
+    if str(BACKEND_DIR).startswith("/mnt/"):
+        return Path.home() / ".auditmesh" / "data"
+    return BACKEND_DIR / "data"
+
+
+DATA_DIR = _data_dir()
 DEV_MUTATION_SECRET = "dev-secret-change-me"
 PLACEHOLDER_SECRETS = {DEV_MUTATION_SECRET, "change-me", ""}
 
@@ -78,7 +93,7 @@ class Settings:
     blue_seconds: int = field(default_factory=lambda: _int("AM_BLUE_SECONDS", "180"))
     ema_alpha: float = field(default_factory=lambda: _float("AM_EMA_ALPHA", "0.3"))
     # storage / api
-    db_path: str = field(default_factory=lambda: _env("AM_DB", str(BACKEND_DIR / "data" / "auditmesh.db")))
+    db_path: str = field(default_factory=lambda: os.path.expanduser(_env("AM_DB", str(DATA_DIR / "auditmesh.db"))))
 
 
 settings = Settings()

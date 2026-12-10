@@ -129,7 +129,8 @@ to the model for up to `AM_MINER_TRIES` attempts.
 | `AM_FORGE`, `AM_SOLC` | `forge`, `solc` | Toolchain paths |
 | `AM_RED_SECONDS`, `AM_BLUE_SECONDS` | `180` | Phase lengths |
 | `AM_EMA_ALPHA` | `0.3` | Weight smoothing |
-| `AM_DB` | `backend/data/auditmesh.db` | Telemetry database shared by validator and API |
+| `AM_DATA_DIR` | `backend/data` (`~/.auditmesh/data` when the repo is under `/mnt/` in WSL) | SQLite DBs and dev wallets |
+| `AM_DB` | `$AM_DATA_DIR/auditmesh.db` | Telemetry database shared by validator and API |
 | `NEXT_PUBLIC_TELEMETRY_URL` | empty | Frontend: API base URL; empty runs the demo replay |
 
 ## Troubleshooting

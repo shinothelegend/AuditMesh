@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Protocol
 
-from .config import BACKEND_DIR, settings
+from .config import DATA_DIR, settings
 
 
 @dataclass
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS weights(validator TEXT, mechid INTEGER, uids TEXT, we
 class MockChain:
     def __init__(self, path: str | None = None, block_time: float | None = None, netuid: int | None = None):
         import os
-        self.path = path or os.environ.get("AM_MOCK_CHAIN", str(BACKEND_DIR / "data" / "mockchain.db"))
+        self.path = path or os.path.expanduser(os.environ.get("AM_MOCK_CHAIN", "").strip() or str(DATA_DIR / "mockchain.db"))
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self.block_time = block_time or float(os.environ.get("AM_MOCK_BLOCK_TIME", "1.0"))
         self.netuid = netuid if netuid is not None else settings.netuid

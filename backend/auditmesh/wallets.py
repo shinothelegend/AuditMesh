@@ -4,11 +4,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .config import BACKEND_DIR
+from .config import DATA_DIR
 
 
 def wallet_path() -> str:
-    return os.environ.get("AM_WALLET_PATH", str(BACKEND_DIR / "data" / "wallets"))
+    return os.path.expanduser(os.environ.get("AM_WALLET_PATH", "").strip() or str(DATA_DIR / "wallets"))
 
 
 def load_or_create(name: str, hotkey: str = "default", *, create: bool = True):

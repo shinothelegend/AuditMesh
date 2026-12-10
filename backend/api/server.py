@@ -23,7 +23,7 @@ from auditmesh.store import Store
 validate("api")
 app = FastAPI(title="AuditMesh telemetry", version="1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
-store = Store(os.environ.get("AM_DB", settings.db_path))
+store = Store(settings.db_path)
 
 
 def _404(what: str):
