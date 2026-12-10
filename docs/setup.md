@@ -1,5 +1,7 @@
 # Setup and run guide
 
+To check that a working copy behaves as designed, follow [verify.md](verify.md).
+
 Four ways to run AuditMesh, from zero setup to a real chain:
 
 | Mode | Needs | Use it for |
@@ -29,7 +31,7 @@ chmod +x ~/.local/bin/solc
 export PATH=~/.local/bin:$PATH     # add to ~/.bashrc
 forge --version && solc --version
 
-pytest -q                          # 39 passed in ~12 s
+pytest -q                          # 49 passed in ~35 s
 ```
 
 `AM_FORGE` and `AM_SOLC` can point at the binaries instead of PATH; bare names are resolved to absolute paths

@@ -53,6 +53,7 @@ miner: **[docs/setup.md](docs/setup.md)**.
 
 | Doc | What it explains |
 |---|---|
+| [docs/verify.md](docs/verify.md) | How to check for yourself that it works, step by step |
 | [docs/architecture.md](docs/architecture.md) | Components, the round lifecycle step by step, chain integration, trust boundaries |
 | [docs/incentive-design.md](docs/incentive-design.md) | How Red and Blue submissions are scored, ranked, smoothed and turned into weights |
 | [docs/threat-model.md](docs/threat-model.md) | Every known way to game the subnet, the defence, and the test that proves it |
