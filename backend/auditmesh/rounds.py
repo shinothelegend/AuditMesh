@@ -234,6 +234,9 @@ class RoundRunner:
         win_blue = max(blue_entries, key=lambda e: e.score).uid if any(e.score > 0 for e in blue_entries) else None
         status = "patched" if win_blue is not None else ("exploited" if win_red is not None else "unbroken")
         self.store.put_contract(self._contract_doc(target, status, started))
+        # stored before the round reads as closed, so the API never serves a closed round with no submissions;
+        # the second call emits the events, which the stream only forwards once the round is closed
+        self.store.put_submissions(subs, emit=False)
         put("closed", closed=time.time(), winners=(win_red, win_blue))
         self.store.put_submissions(subs, emit=True)
         self.publish_metagraph()
