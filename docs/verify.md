@@ -14,7 +14,7 @@ cd C:\Users\JAIBAJRANG\Desktop\Work\bit\auditmesh
 wsl -d Ubuntu -- bash -lc "cd backend && . scripts/_env.sh && python -m pytest -q"
 ```
 
-Pass: `49 passed`.
+Pass: `51 passed`.
 
 ```powershell
 wsl -d Ubuntu -- bash -lc "cd backend && . scripts/_env.sh && python scripts/verify_seeds.py"
@@ -86,10 +86,11 @@ Metagraph page (step 3) shows the chain's own incentive numbers, with the cheate
 A single `set_weights mech 1 failed: ... DRAND round` warning can appear in the first round on a new chain. The
 validator sends the weights again after the next round.
 
-## 5. With a real AI miner (needs your Anthropic API key)
+## 5. With a real AI miner (free Gemini key)
 
-Create a **new** key at https://console.anthropic.com (delete the one that was pasted into chat), then put it after
-`ANTHROPIC_API_KEY=` in `backend\.env`. Never paste it anywhere else. API calls cost money.
+Create a key at https://aistudio.google.com/apikey and put it after `GEMINI_API_KEY=` in `backend\.env`. Never paste
+it into a chat. A `GROQ_API_KEY` or `ANTHROPIC_API_KEY` works the same way. Free tiers limit requests per minute and
+per day.
 
 ```powershell
 notepad backend\.env
@@ -103,7 +104,7 @@ wsl -d Ubuntu -- bash -lc "cd backend && MINERS='llm reference cheater' ./script
 Get-Content backend\data\logs\miner1.log -Tail 20
 ```
 
-Pass: the log shows `committed r-.../red` and `committed r-.../blue`, and the round page shows code Claude wrote.
+Pass: the log shows `committed r-.../red` and `committed r-.../blue`, and the round page shows code the model wrote.
 It may lose a round; that is a normal result. This step is the only one that has not been run yet.
 
 ## What this does not show

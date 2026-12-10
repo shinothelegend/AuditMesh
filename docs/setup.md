@@ -31,7 +31,7 @@ chmod +x ~/.local/bin/solc
 export PATH=~/.local/bin:$PATH     # add to ~/.bashrc
 forge --version && solc --version
 
-pytest -q                          # 49 passed in ~35 s
+pytest -q                          # 51 passed in ~35 s
 ```
 
 `AM_FORGE` and `AM_SOLC` can point at the binaries instead of PATH; bare names are resolved to absolute paths
@@ -107,11 +107,11 @@ AM_SANDBOX=docker ./scripts/run_mock.sh --rounds 1
 
 Runs forge with `--network none --read-only --pids-limit 128 --memory 1g --cpus 1` as an unprivileged user.
 
-## Claude miner
+## AI miner
 
 ```bash
-export ANTHROPIC_API_KEY=...       # or `ant auth login`
-export AM_MINER_MODEL=claude-opus-5-5 AM_MINER_EFFORT=medium AM_MINER_TRIES=3
+export GEMINI_API_KEY=...          # or ANTHROPIC_API_KEY / GROQ_API_KEY; better: put it in backend/.env
+export AM_MINER_EFFORT=medium AM_MINER_TRIES=3   # AM_MINER_PROVIDER / AM_MINER_MODEL override the defaults
 python -m neurons.miner --wallet miner1 --port 8101 --strategy llm
 ```
 
