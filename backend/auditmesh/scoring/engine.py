@@ -1,7 +1,9 @@
 """Red (exploit) and Blue (patch) scoring against validator-owned harnesses."""
 from __future__ import annotations
 
+import hashlib
 import os
+import random
 import re
 import subprocess
 import tempfile
@@ -14,6 +16,20 @@ from . import ast_check, sandbox
 
 FUND = "10 ether"
 ATTACKER_EOA = "address(uint160(0xBAD0BAD0))"
+_ACTOR = re.compile(r"address\((?:uint160\((0x[0-9a-fA-F]{2,8})\)|(0x[0-9a-fA-F]{2,8}))\)")
+
+
+def _hide_actors(target: Target, source: str) -> str:
+    """Swap the fixed test addresses (alice, bob, the attacker EOA ...) for ordinary-looking ones that miners cannot
+    predict, so a patch cannot allow-list the test users. Stable per target: the same target gives the same gas."""
+    secret = os.environ.get("AM_MUTATION_SECRET", "dev-secret-change-me")
+
+    def swap(m: re.Match) -> str:
+        key = f"{secret}:{target.id}:actor:{int(m.group(1) or m.group(2), 16)}"
+        value = random.Random(hashlib.sha256(key.encode()).digest()).getrandbits(160)
+        return f"address(uint160({value}))"
+
+    return _ACTOR.sub(swap, source)
 
 RED_TEST = """// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
@@ -127,7 +143,7 @@ def _clean_trace(text: str, limit: int = 400) -> list[str]:
 def _base_project(target: Target, source: str | None = None) -> sandbox.Project:
     p = sandbox.Project()
     p.write("src/Target.sol", source if source is not None else target.source)
-    p.write("test/Env.sol", target.env)
+    p.write("test/Env.sol", _hide_actors(target, target.env))
     return p
 
 
@@ -137,7 +153,7 @@ def score_exploit(target: Target, attacker_src: str, *, with_trace: bool = True)
         return RedResult(False, rep.reason, rep.ast_hash, None, 0)
     with _base_project(target) as p:
         p.write("src/exploits/A0.sol", attacker_src)
-        p.write("test/Red.t.sol", RED_TEST.format(eoa=ATTACKER_EOA, fund=FUND))
+        p.write("test/Red.t.sol", _hide_actors(target, RED_TEST.format(eoa=ATTACKER_EOA, fund=FUND)))
         res, _ = sandbox.run(p, match_path="test/Red.t.sol", verbosity=4)
         if res.timed_out:
             return RedResult(False, "timeout", rep.ast_hash, None, 0)
@@ -190,12 +206,12 @@ def score_patch(target: Target, diff: str, exploits: list[str], *, baseline_gas:
     if delta == 0:
         return BlueResult(False, "patch changes nothing", rep.ast_hash, patched, 0, 0, 0, len(exploits), 0, 0, None)
     with _base_project(target, patched) as p:
-        p.write("test/Unit.t.sol", target.unit_tests)
-        p.write("test/Hidden.t.sol", target.hidden_tests)
+        p.write("test/Unit.t.sol", _hide_actors(target, target.unit_tests))
+        p.write("test/Hidden.t.sol", _hide_actors(target, target.hidden_tests))
         p.write("test/Liveness.t.sol", LIVENESS_TEST)
         for i, src in enumerate(exploits):
             p.write(f"src/exploits/A{i}.sol", src)
-            p.write(f"test/Block{i}.t.sol", BLOCK_TEST.format(i=i, eoa=ATTACKER_EOA, fund=FUND))
+            p.write(f"test/Block{i}.t.sol", _hide_actors(target, BLOCK_TEST.format(i=i, eoa=ATTACKER_EOA, fund=FUND)))
         res, _ = sandbox.run(p, verbosity=4)
         if res.timed_out:
             return BlueResult(False, "timeout", rep.ast_hash, patched, 0, 0, 0, len(exploits), delta, 0, None)
