@@ -1,6 +1,6 @@
 """Miner solving strategies.
 
-llm        Claude writes the exploit / patched source; the miner compiles and
+llm        Claude, Gemini or Groq writes the exploit / patched source; the miner compiles and
            pre-checks locally with the same sandbox, feeding errors back, up to
            AM_MINER_TRIES attempts.
 reference  No LLM: recovers the round's identifier renames by aligning the
@@ -18,10 +18,13 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Optional
 
-from ..config import BACKEND_DIR, SEEDS_DIR
+import httpx
+
+from ..config import BACKEND_DIR, LLM_PROVIDERS, SEEDS_DIR, llm_model, llm_provider
 from ..protocol import TaskRequest
 from ..scoring import ast_check, sandbox
 
@@ -161,13 +164,99 @@ def _precheck_patch(task: TaskRequest, patched: str) -> Optional[str]:
     return None
 
 
-def llm_solve(task: TaskRequest) -> Optional[str]:
-    import anthropic
+OPENAI_COMPATIBLE = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "groq": "https://api.groq.com/openai/v1/chat/completions",
+}
 
-    client = anthropic.Anthropic()
-    model = os.environ.get("AM_MINER_MODEL", "claude-opus-5-5")
-    effort = os.environ.get("AM_MINER_EFFORT", "medium")
-    tries = int(os.environ.get("AM_MINER_TRIES", "3"))
+
+def parse_reply(text: str) -> Optional[dict]:
+    """The JSON object in a model reply, also when it is wrapped in a code fence or a sentence."""
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        out = json.loads(text[start:end + 1]) if start >= 0 else None
+    except json.JSONDecodeError:
+        return None
+    return out if isinstance(out, dict) else None
+
+
+class _Claude:
+    def __init__(self, model: str, effort: str, schema: dict):
+        import anthropic
+
+        self.anthropic, self.client = anthropic, anthropic.Anthropic()
+        self.model, self.effort, self.schema = model, effort, schema
+        self.messages: list[dict] = []
+
+    def ask(self, text: str) -> Optional[str]:
+        self.messages.append({"role": "user", "content": text})
+        try:
+            resp = self.client.beta.messages.create(
+                model=self.model, max_tokens=16000, system=SYSTEM, messages=self.messages,
+                output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": self.schema}},
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+            )
+        except self.anthropic.APIStatusError as e:
+            log.warning("api error %s: %s", e.status_code, e)
+            return None
+        except self.anthropic.APIConnectionError as e:
+            log.warning("connection error: %s", e)
+            return None
+        if resp.stop_reason == "refusal":
+            log.warning("model declined (%s)", getattr(resp.stop_details, "category", None))
+            return None
+        self.messages.append({"role": "assistant", "content": resp.content})
+        return "".join(b.text for b in resp.content if b.type == "text")
+
+
+class _OpenAICompatible:
+    """Gemini and Groq. The JSON shape is asked for in the prompt, which both providers handle."""
+
+    def __init__(self, provider: str, model: str, effort: str, deadline: float):
+        self.url, self.key = OPENAI_COMPATIBLE[provider], os.environ[LLM_PROVIDERS[provider][0]].strip()
+        self.model, self.effort, self.deadline = model, effort, deadline
+        self.messages: list[dict] = [{"role": "system", "content": SYSTEM}]
+
+    def ask(self, text: str) -> Optional[str]:
+        self.messages.append({"role": "user", "content": text})
+        body = {"model": self.model, "messages": self.messages, "reasoning_effort": self.effort}
+        for retry in (True, False):
+            try:
+                r = httpx.post(self.url, json=body, headers={"Authorization": f"Bearer {self.key}"}, timeout=120)
+            except httpx.HTTPError as e:
+                log.warning("connection error: %s", e)
+                return None
+            # free tiers have low per-minute limits: wait once if the phase still has time for it
+            wait = _retry_after(r)
+            if r.status_code in (429, 503) and retry and time.time() + wait + 15 < self.deadline:
+                log.info("api busy (%s), retrying in %.0fs", r.status_code, wait)
+                time.sleep(wait)
+                continue
+            break
+        if r.status_code != 200:
+            log.warning("api error %s: %s", r.status_code, r.text[:300])
+            return None
+        try:
+            reply = r.json()["choices"][0]["message"]["content"] or ""
+        except (ValueError, KeyError, IndexError, TypeError):
+            log.warning("unexpected reply: %s", r.text[:300])
+            return None
+        self.messages.append({"role": "assistant", "content": reply})
+        return reply
+
+
+def _retry_after(r) -> float:
+    try:
+        return min(max(float(r.headers.get("retry-after", 15)), 1.0), 60.0)
+    except ValueError:
+        return 15.0
+
+
+def llm_solve(task: TaskRequest) -> Optional[str]:
+    provider = llm_provider()
+    model = llm_model(provider)
+    effort = os.environ.get("AM_MINER_EFFORT", "").strip() or "medium"
+    tries = int(os.environ.get("AM_MINER_TRIES", "").strip() or "3")
     t = task.target
     if task.phase == "red":
         prompt = RED_PROMPT.format(name=t.name, vuln=t.vulnClass, invariant=t.invariant, source=t.source,
@@ -177,46 +266,30 @@ def llm_solve(task: TaskRequest) -> Optional[str]:
         prompt = BLUE_PROMPT.format(name=t.name, vuln=t.vulnClass, invariant=t.invariant, source=t.source,
                                     exploit=task.referenceExploit or "", rules=task.patchInterface)
         schema = SCHEMA_BLUE
-    messages: list[dict] = [{"role": "user", "content": prompt}]
+    chat = (_Claude(model, effort, schema) if provider == "anthropic"
+            else _OpenAICompatible(provider, model, effort, task.deadline))
+    field = "attacker" if task.phase == "red" else "patched_source"
+    log.info("asking %s (%s) for %s/%s", provider, model, task.roundId, task.phase)
     for attempt in range(tries):
-        try:
-            resp = client.beta.messages.create(
-                model=model, max_tokens=16000, system=SYSTEM, messages=messages,
-                output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-            )
-        except anthropic.RateLimitError as e:
-            log.warning("rate limited: %s", e)
+        text = chat.ask(prompt)
+        if text is None:
             return None
-        except anthropic.APIStatusError as e:
-            log.warning("api error %s: %s", e.status_code, e)
-            return None
-        except anthropic.APIConnectionError as e:
-            log.warning("connection error: %s", e)
-            return None
-        if resp.stop_reason == "refusal":
-            log.warning("model declined (%s)", getattr(resp.stop_details, "category", None))
-            return None
-        text = "".join(b.text for b in resp.content if b.type == "text")
-        try:
-            out = json.loads(text)
-        except json.JSONDecodeError:
-            feedback = "Your reply was not valid JSON. Reply with the JSON object only."
+        out = parse_reply(text)
+        code = (out or {}).get(field)
+        if not isinstance(code, str):
+            feedback = f'Your reply was not the JSON object with a "{field}" string. Reply with that object only.'
+        elif task.phase == "red":
+            rep = ast_check.check_attacker(code)
+            if rep.ok:
+                return code
+            feedback = f"The validator's static check rejected it: {rep.reason}. Fix it."
         else:
-            if task.phase == "red":
-                code = out["attacker"]
-                rep = ast_check.check_attacker(code)
-                if rep.ok:
-                    return code
-                feedback = f"The validator's static check rejected it: {rep.reason}. Fix it."
-            else:
-                patched = out["patched_source"]
-                err = _precheck_patch(task, patched)
-                if err is None:
-                    return make_diff(t.source, patched)
-                feedback = f"Local pre-check failed: {err}. Fix it."
+            err = _precheck_patch(task, code)
+            if err is None:
+                return make_diff(t.source, code)
+            feedback = f"Local pre-check failed: {err}. Fix it."
         log.info("attempt %d failed: %s", attempt + 1, feedback[:200])
-        messages += [{"role": "assistant", "content": resp.content}, {"role": "user", "content": feedback}]
+        prompt = feedback
     return None
 
 
