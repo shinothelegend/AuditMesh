@@ -84,11 +84,14 @@ def _wrap_local(cmd: list[str]) -> list[str]:
 
 def _wrap_docker(cmd: list[str], workdir: Path) -> list[str]:
     inner = " ".join(["cp -r /in/. /work &&", "cd /work &&", *[c if c != settings.solc_bin else "/usr/local/bin/solc" for c in cmd]])
-    inner = inner.replace(settings.forge_bin, "forge", 1)
+    # killing the docker CLI on timeout leaves the container running, so the limit is enforced inside it too
+    inner = inner.replace(settings.forge_bin, f"timeout -s KILL {settings.run_timeout_s} forge", 1)
+    # the project dir is private (0700), so the container must run as its owner to read it
+    user = f"{os.getuid()}:{os.getgid()}" if hasattr(os, "getuid") and os.getuid() else "1000:1000"
     return [
         "docker", "run", "--rm", "--network", "none", "--read-only",
-        "--tmpfs", "/work:rw,exec,size=256m", "--tmpfs", "/tmp:rw,size=64m",
-        "--cpus", "1", "--memory", "1g", "--pids-limit", "128", "--user", "1000:1000", "-e", "HOME=/tmp",
+        "--tmpfs", "/work:rw,exec,size=256m,mode=1777", "--tmpfs", "/tmp:rw,size=64m",
+        "--cpus", "1", "--memory", "1g", "--pids-limit", "128", "--user", user, "-e", "HOME=/tmp",
         "-v", f"{workdir}:/in:ro", settings.sandbox_image, "sh", "-c", inner,
     ]
 
