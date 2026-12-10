@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import sqlite3
 import threading
 import time
@@ -23,6 +24,8 @@ from pathlib import Path
 from typing import Optional, Protocol
 
 from .config import DATA_DIR, settings
+
+log = logging.getLogger("auditmesh.chain")
 
 
 @dataclass
@@ -214,20 +217,19 @@ class BittensorChain:
                          wallet).raise_for_failure()
 
     def _graph(self, mechid: int) -> dict:
-        from bittensor.settings import GLOBAL_MAX_SUBNET_COUNT
-        idx = self.netuid + mechid * GLOBAL_MAX_SUBNET_COUNT
-        return self.sub.read("metagraph", netuid=idx)
+        from bittensor._generated import runtime_apis as api
+        return self.sub.runtime(api.SubnetInfoRuntimeApi.get_mechagraph, [self.netuid, mechid])
 
     def state(self) -> ChainState:
         mg = self.sub.read("metagraph", netuid=self.netuid)
         neurons = _neurons_from_graph(mg)
         try:
-            mg1 = self._graph(1)
-            for n, n1 in zip(neurons, _neurons_from_graph(mg1)):
-                n.incentive[1] = n1.incentive[0]
-                n.emission[1] = n1.emission[0]
-        except Exception:
-            pass
+            for mech in (0, 1):
+                incentives = self._graph(mech)["incentives"]
+                for n in neurons:
+                    n.incentive[mech] = _frac(incentives[n.uid]) if n.uid < len(incentives) else 0.0
+        except Exception as e:  # noqa: BLE001
+            log.warning("per-mechanism metagraph unavailable: %s", e)
         try:
             split = list(self.sub.read("mechanism_emission_split", netuid=self.netuid)) or list(settings.split)
         except Exception:
@@ -236,6 +238,7 @@ class BittensorChain:
             mcount = int(self.sub.read("mechanism_count", netuid=self.netuid))
         except Exception:
             mcount = 2
+        _split_emission(neurons, split)
         tempo = int(_g(mg, "tempo", 360))
         return ChainState(self.netuid, self.network, self.block(), tempo, mcount, split, neurons)
 
@@ -274,6 +277,17 @@ def _axon_addr(a) -> Optional[str]:
     if isinstance(ip, int):
         ip = ipaddress.IPv6Address(ip) if a.get("ip_type") == 6 else ipaddress.IPv4Address(ip)
     return f"[{ip}]:{port}" if ":" in str(ip) else f"{ip}:{port}"
+
+
+def _split_emission(neurons: list[NeuronInfo], split: list[int]) -> None:
+    """The chain reports one emission total per neuron; apportion it by split x incentive (by split alone for
+    validators, who have no incentive)."""
+    for n in neurons:
+        total = n.emission[0]
+        w = [s * i for s, i in zip(split, n.incentive)]
+        if not sum(w):
+            w = list(split)
+        n.emission = [total * x / sum(w) for x in w]
 
 
 def _neurons_from_graph(mg) -> list[NeuronInfo]:

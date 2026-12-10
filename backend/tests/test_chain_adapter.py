@@ -1,5 +1,5 @@
 """Parsing of the metagraph dict the bittensor SDK returns on a real chain (parallel arrays, raw units)."""
-from auditmesh.chain import _neurons_from_graph
+from auditmesh.chain import _neurons_from_graph, _split_emission
 
 
 def test_raw_metagraph_keeps_axons_and_converts_units():
@@ -18,3 +18,10 @@ def test_raw_metagraph_keeps_axons_and_converts_units():
     assert val.axon is None and val.is_validator and val.stake == 175.0
     assert miner.axon == "172.23.65.208:8101"
     assert miner.incentive == [1.0, 0.0] and miner.emission == [3.5, 0.0] and miner.trust == 0.0
+
+
+def test_emission_is_apportioned_by_split_and_incentive():
+    [n] = _neurons_from_graph({"hotkeys": ["hk"], "emission": [10_000_000_000], "incentives": [0]})
+    n.incentive = [1.0, 0.0]
+    _split_emission([n], [39321, 26214])
+    assert n.emission == [10.0, 0.0]
