@@ -25,7 +25,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import bittensor as bt  # noqa: E402
-from bittensor._generated.calls import AdminUtils  # noqa: E402
+from bittensor import storage as st  # noqa: E402
+from bittensor._generated.calls import AdminUtils, SubtensorModule, Sudo  # noqa: E402
 from bittensor.sp_core import Keypair  # noqa: E402
 
 from auditmesh import envfile  # noqa: E402
@@ -76,8 +77,12 @@ def main() -> None:
             bt.Transfer(dest_ss58=w.coldkeypub.ss58_address, amount_tao=amt), alice))
 
     netuid = os.environ.get("AM_NETUID")
+    # Read the storage map directly: sub.read("subnets") needs storage the public localnet image does not have.
+    ids = lambda: {int(n) for n, added in sub.query_map(st.SubtensorModule.NetworksAdded) if added}
+    if netuid and int(netuid) not in ids():
+        print(f"  AM_NETUID={netuid} does not exist on this chain (new localnet?); registering a new subnet")
+        netuid = None
     if not netuid:
-        ids = lambda: {int(getattr(s, "netuid", s)) for s in (sub.read("subnets") or [])}
         before = ids()
         retry("register subnet", lambda: sub.execute(bt.RegisterSubnet(hotkey_ss58=owner.hotkey.ss58_address), owner))
         new = sorted(ids() - before)
@@ -91,6 +96,11 @@ def main() -> None:
         print(f"  wrote AM_NETUID={netuid} to {envfile.env_path()}")
 
     retry("start_call", lambda: sub.execute(bt.StartCall(netuid=netuid), owner), tries=120, wait=5)
+    # Localnet cycles are 10 blocks, the same as the default freeze window, which would block nearly every admin call.
+    retry("admin freeze window = 0 (local sudo)", lambda: sub.submit_call(
+        Sudo.sudo(sub.compose(AdminUtils.sudo_set_admin_freeze_window(0))), alice))
+    # UIDs x mechanisms must stay <= 256.
+    retry("max UIDs = 128", lambda: sub.submit_call(AdminUtils.sudo_set_max_allowed_uids(netuid, 128), owner))
     retry("mechanism count = 2", lambda: sub.execute(bt.SetMechanismCount(netuid=netuid, mechanism_count=2), owner))
     retry(f"emission split {SPLIT}", lambda: sub.submit_call(
         AdminUtils.sudo_set_mechanism_emission_split(netuid, SPLIT), owner))
@@ -98,11 +108,11 @@ def main() -> None:
         bt.SetHyperparameter(netuid=netuid, name="commit_reveal_weights_enabled", value=True), owner))
 
     for w in [validator] + miners:
-        retry(f"register {w.name}", lambda w=w: sub.execute(
-            bt.BurnedRegister(netuid=netuid, hotkey_ss58=w.hotkey.ss58_address), w))
-    retry("stake validator", lambda: sub.execute(
-        bt.AddStake(hotkey_ss58=validator.hotkey.ss58_address, netuid=netuid, amount_tao=1000,
-                    slippage_protection=False), validator))
+        # Raw calls: the SDK intent pre-checks read storage (CollateralLockShare) that the public localnet lacks.
+        retry(f"register {w.name}", lambda w=w: sub.submit_call(
+            SubtensorModule.burned_register(netuid, w.hotkey.ss58_address), w))
+    retry("stake validator", lambda: sub.submit_call(
+        SubtensorModule.add_stake(validator.hotkey.ss58_address, netuid, 1000 * 10**9), validator))  # rao
 
     print("\nstate:")
     print("  mechanism_count:", sub.read("mechanism_count", netuid=netuid))
