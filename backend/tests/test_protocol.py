@@ -49,7 +49,9 @@ def test_round_commit_reveal_and_scoring(monkeypatch):
     miners = {
         "hk-honest": FakeMiner(chain, "hk-honest", "reference"),
         "hk-cheat": FakeMiner(chain, "hk-cheat", "cheater"),
-        "hk-tamper": FakeMiner(chain, "hk-tamper", "reference", tamper=True),
+        # tampers with its red reveal; its blue patch must not be the honest one, or same-block AST dedup
+        # (tie broken by reveal arrival time) would make the honest score depend on thread timing
+        "hk-tamper": FakeMiner(chain, "hk-tamper", "cheater", tamper=True),
     }
     for i, hk in enumerate(miners):
         chain.register(hk, "ck", f"m{i}:1")
