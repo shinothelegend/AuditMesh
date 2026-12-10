@@ -100,6 +100,41 @@ class Settings:
 settings = Settings()
 
 
+# provider -> (key variable, default model). Gemini and Groq are used through their OpenAI-compatible APIs.
+LLM_PROVIDERS = {
+    "anthropic": ("ANTHROPIC_API_KEY", "claude-opus-5-5"),
+    "gemini": ("GEMINI_API_KEY", "gemini-3.8-flash"),
+    "groq": ("GROQ_API_KEY", "openai/gpt-oss-120b"),
+}
+
+
+def llm_provider() -> str:
+    """AM_MINER_PROVIDER if set, otherwise the first provider that has a key."""
+    chosen = os.environ.get("AM_MINER_PROVIDER", "").strip().lower()
+    if chosen:
+        return chosen
+    return next((p for p, (key, _) in LLM_PROVIDERS.items() if os.environ.get(key, "").strip()), "anthropic")
+
+
+def llm_model(provider: str) -> str:
+    model = os.environ.get("AM_MINER_MODEL", "").strip()
+    # a Claude model name left in .env must not be sent to another provider
+    if not model or (provider != "anthropic" and model.startswith("claude")):
+        return LLM_PROVIDERS[provider][1]
+    return model
+
+
+def llm_problems() -> list[str]:
+    provider = llm_provider()
+    if provider not in LLM_PROVIDERS:
+        return [f"AM_MINER_PROVIDER={provider!r} must be one of {', '.join(LLM_PROVIDERS)}"]
+    key = LLM_PROVIDERS[provider][0]
+    if os.environ.get(key, "").strip():
+        return []
+    return [f"{key} is required for --strategy llm with provider {provider} (set it in backend/.env or your "
+            "shell; GEMINI_API_KEY or GROQ_API_KEY work too)"]
+
+
 def problems(role: str, strategy: str | None = None) -> list[str]:
     """Configuration problems for a process role: validator | miner | api | setup_localnet."""
     s, out = settings, []
@@ -136,8 +171,8 @@ def problems(role: str, strategy: str | None = None) -> list[str]:
         seeds = os.environ.get("AM_SEEDS_DIR", "").strip()
         if seeds and not Path(seeds).is_dir():
             out.append(f"AM_SEEDS_DIR={seeds!r} is not a directory")
-    if role == "miner" and strategy == "llm" and not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-        out.append("ANTHROPIC_API_KEY is required for --strategy llm (set it in backend/.env or your shell)")
+    if role == "miner" and strategy == "llm":
+        out += llm_problems()
     return out
 
 
