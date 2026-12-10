@@ -16,6 +16,19 @@ from auditmesh.store import Store
 from auditmesh.wallets import load_or_create
 
 
+def wait_for_permit(chain, hotkey: str, sleep=time.sleep) -> None:
+    """Miners only accept tasks from a neuron holding a validator permit, which a freshly staked validator
+    gets at the next epoch. Starting a round earlier would score nobody."""
+    waited = 0
+    while not any(n.hotkey == hotkey and n.is_validator for n in chain.state().neurons):
+        if waited % 60 == 0:
+            logging.getLogger("auditmesh.validator").info(
+                "waiting for the validator permit (needs %s TAO staked, granted at the next epoch)",
+                settings.min_validator_stake)
+        sleep(5)
+        waited += 5
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--wallet", default="validator")
@@ -34,6 +47,7 @@ def main() -> None:
     store = Store()
     runner = RoundRunner(wallet, chain, store)
     done = len(store.rounds(10_000))
+    wait_for_permit(chain, wallet.hotkey.ss58_address)
     runner.publish_metagraph()
     n = 0
     while not args.rounds or n < args.rounds:

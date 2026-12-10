@@ -33,3 +33,16 @@ def test_emission_is_apportioned_by_split_and_incentive():
     n.incentive = [1.0, 0.0]
     _split_emission([n], [39321, 26214])
     assert n.emission == [10.0, 0.0]
+
+
+def test_validator_waits_for_its_permit():
+    from types import SimpleNamespace
+
+    from neurons.validator import wait_for_permit
+
+    states = [False, False, True]
+    chain = SimpleNamespace(state=lambda: SimpleNamespace(
+        neurons=[SimpleNamespace(hotkey="me", is_validator=states.pop(0))]))
+    naps = []
+    wait_for_permit(chain, "me", sleep=naps.append)
+    assert naps == [5, 5] and not states
