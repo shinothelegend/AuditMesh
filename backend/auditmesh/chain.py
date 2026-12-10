@@ -290,6 +290,12 @@ def _split_emission(neurons: list[NeuronInfo], split: list[int]) -> None:
         n.emission = [total * x / sum(w) for x in w]
 
 
+def _is_validator(permit, axon: Optional[str], stake: float) -> bool:
+    """On small subnets every neuron holds a validator permit, including miners that have earned a little stake.
+    Our validators serve no axon and carry real stake, so require both."""
+    return bool(permit) and axon is None and stake >= settings.min_validator_stake
+
+
 def _neurons_from_graph(mg) -> list[NeuronInfo]:
     """Accepts either the SDK Metagraph object or the raw runtime dict."""
     out: list[NeuronInfo] = []
@@ -308,8 +314,9 @@ def _neurons_from_graph(mg) -> list[NeuronInfo]:
         def at(name, d=0):
             arr = _g(mg, name) or []
             return arr[i] if i < len(arr) else d
-        out.append(NeuronInfo(i, str(hk), str(at("coldkeys", "")), _tao(at("total_stake")),
-                              bool(at("validator_permit", False)), _axon_addr(at("axons", None)),
+        axon, stake = _axon_addr(at("axons", None)), _tao(at("total_stake"))
+        out.append(NeuronInfo(i, str(hk), str(at("coldkeys", "")), stake,
+                              _is_validator(at("validator_permit", False), axon, stake), axon,
                               [_frac(at("incentives")), 0.0], [_tao(at("emission")), 0.0], _frac(at("trust"))))
     return out
 

@@ -20,6 +20,14 @@ def test_raw_metagraph_keeps_axons_and_converts_units():
     assert miner.incentive == [1.0, 0.0] and miner.emission == [3.5, 0.0] and miner.trust == 0.0
 
 
+def test_miner_with_a_permit_is_still_a_miner():
+    """Small subnets give every neuron a permit; a miner that earned stake must keep receiving tasks."""
+    graph = {"hotkeys": ["hk-miner"], "total_stake": [50_000_000_000], "validator_permit": [True],
+             "axons": [{"ip": 2886746576, "port": 8101, "ip_type": 4}]}
+    [miner] = _neurons_from_graph(graph)
+    assert not miner.is_validator
+
+
 def test_emission_is_apportioned_by_split_and_incentive():
     [n] = _neurons_from_graph({"hotkeys": ["hk"], "emission": [10_000_000_000], "incentives": [0]})
     n.incentive = [1.0, 0.0]

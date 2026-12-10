@@ -50,6 +50,8 @@ VARS = [
     ("AM_RED_SECONDS", "180 (60 in run_mock.sh)", "red phase length", False),
     ("AM_BLUE_SECONDS", "180 (60 in run_mock.sh)", "blue phase length", False),
     ("AM_EMA_ALPHA", "0.3", "weight smoothing", False),
+    ("AM_AXON_HOST", "", "address miners publish on a real chain", False),
+    ("AM_MIN_VALIDATOR_STAKE", "10", "stake needed to count as a validator", False),
     ("AM_DATA_DIR", str(config.DATA_DIR), "runtime state dir (DBs, wallets)", False),
     ("AM_DB", "$AM_DATA_DIR/auditmesh.db", "telemetry DB", False),
     ("AM_MOCK_CHAIN", "$AM_DATA_DIR/mockchain.db", "mock chain DB", False),

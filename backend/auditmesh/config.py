@@ -88,6 +88,7 @@ class Settings:
     network: str = field(default_factory=lambda: _env("AM_NETWORK", "local"))  # local | test | finney | ws://...
     netuid: int = field(default_factory=lambda: _int("AM_NETUID", "2"))
     split: tuple[int, int] = (39321, 26214)
+    min_validator_stake: float = field(default_factory=lambda: _float("AM_MIN_VALIDATOR_STAKE", "10"))
     # rounds
     red_seconds: int = field(default_factory=lambda: _int("AM_RED_SECONDS", "180"))
     blue_seconds: int = field(default_factory=lambda: _int("AM_BLUE_SECONDS", "180"))
