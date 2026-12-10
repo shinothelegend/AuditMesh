@@ -10,13 +10,15 @@ export AM_CHAIN=bittensor AM_NETWORK="${AM_NETWORK:-ws://127.0.0.1:9944}"
 export AM_NETUID
 MINERS=(${MINERS:-reference llm cheater})
 API_PORT="${API_PORT:-8000}"
+# The chain rejects loopback axon addresses, so miners listen on this machine's private interface instead.
+AXON_HOST="${AM_AXON_HOST:-$(hostname -I | awk '{print $1}')}"
 "$PYTHON" scripts/check_env.py --mode localnet --quiet ${MINERS[*]/#/--miner } || exit 1
 mkdir -p data/logs
 pids=()
 trap 'kill ${pids[@]} 2>/dev/null' EXIT
 port=8101; i=1
 for s in "${MINERS[@]}"; do
-  "$PYTHON" -m neurons.miner --wallet "miner$i" --port $port --strategy "$s" > "data/logs/miner$i.log" 2>&1 & pids+=($!)
+  "$PYTHON" -m neurons.miner --wallet "miner$i" --host "$AXON_HOST" --port $port --strategy "$s" > "data/logs/miner$i.log" 2>&1 & pids+=($!)
   port=$((port+1)); i=$((i+1))
 done
 "$PYTHON" -m uvicorn api.server:app --host 0.0.0.0 --port "$API_PORT" > data/logs/api.log 2>&1 & pids+=($!)
