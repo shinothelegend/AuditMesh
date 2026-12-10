@@ -14,19 +14,18 @@
   - SSE `/api/stream` could drop a red -> blue phase change (or a new round) inside the 1/s round-tick throttle.
   - `Metagraph.network` could be a raw `ws://` URL; now always one of mock | local | test | finney per the contract.
 - Contract check: `frontend/lib/types.ts` matches `docs/telemetry-api.md` v1.1 field for field.
+- Local chain (`ghcr.io/raofoundation/subtensor-localnet:v499`): subnet setup and full rounds with weights on both
+  mechanisms; on-chain incentive matched the validator's scores.
+- Docker sandbox (`AM_SANDBOX=docker`): image builds, all tests pass inside it.
+- 49 tests pass; `verify_seeds.py` passes all 30 targets under three mutation secrets.
+- Self-check guide: `docs/verify.md`.
 
 ## Not verified yet
-- A round on a local chain. The `devnet-ready` image from `ghcr.io/opentensor` (June 2026) is older than
-  bittensor 11.3.8: no per-mechanism commitments or weights. Subnet setup works on it. The matching image is
-  `ghcr.io/raofoundation/subtensor-localnet:v499` (set `SUBTENSOR_IMAGE`), not downloaded yet.
-- Red anti-cheat: the cheatcode check is static (address string / `vm` identifiers). Confirm in
-  `tests/test_anti_gaming.py` that an attacker building the cheatcode address arithmetically is still blocked at
-  runtime by Foundry's cheatcode access rules.
+- The Claude miner (needs `ANTHROPIC_API_KEY` in `backend/.env`).
+- Public testnet.
+- `AM_SANDBOX=docker` from inside Ubuntu needs Docker Desktop's WSL integration (it was tested through a
+  stand-in that calls the Windows Docker CLI).
 
 ## Next steps
-1. Local chain round: start `ghcr.io/raofoundation/subtensor-localnet:v499` (needs the person's OK to download),
-   then `scripts/setup_localnet.py` and `scripts/run_localnet.sh --rounds 1`. Re-check that the setup script's
-   old-image workarounds are still needed there.
-2. Person: `ANTHROPIC_API_KEY` in `backend/.env` -> `MINERS="llm reference cheater" ./scripts/run_mock.sh --rounds 1`.
-3. Optional: `docker build -t auditmesh/sandbox:latest sandbox/` for `AM_SANDBOX=docker` (needs Docker's WSL
-   integration switched on for Ubuntu).
+1. Add the API key, then step 5 of `docs/verify.md`.
+2. Testnet (section D of `docs/setup.md`).
