@@ -13,6 +13,7 @@ Both expose the same methods, used by the validator, miners and API.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import sqlite3
 import threading
@@ -253,6 +254,28 @@ def _num(v) -> float:
         return float(tao) if tao is not None else 0.0
 
 
+def _tao(v) -> float:
+    """The runtime API returns balances as integers in rao (1e-9)."""
+    return v / 1e9 if isinstance(v, int) else _num(v)
+
+
+def _frac(v) -> float:
+    """The runtime API returns incentive and trust as u16 fractions."""
+    return v / 65535 if isinstance(v, int) else _num(v)
+
+
+def _axon_addr(a) -> Optional[str]:
+    """"host:port" from a raw axon record, or None if the neuron never served one."""
+    if not isinstance(a, dict):
+        return a or None
+    ip, port = a.get("ip"), a.get("port")
+    if not ip or not port:
+        return None
+    if isinstance(ip, int):
+        ip = ipaddress.IPv6Address(ip) if a.get("ip_type") == 6 else ipaddress.IPv4Address(ip)
+    return f"[{ip}]:{port}" if ":" in str(ip) else f"{ip}:{port}"
+
+
 def _neurons_from_graph(mg) -> list[NeuronInfo]:
     """Accepts either the SDK Metagraph object or the raw runtime dict."""
     out: list[NeuronInfo] = []
@@ -271,9 +294,9 @@ def _neurons_from_graph(mg) -> list[NeuronInfo]:
         def at(name, d=0):
             arr = _g(mg, name) or []
             return arr[i] if i < len(arr) else d
-        out.append(NeuronInfo(i, str(hk), str(at("coldkeys", "")), _num(at("total_stake")),
-                              bool(at("validator_permit", False)), None,
-                              [_num(at("incentives")), 0.0], [_num(at("emission")), 0.0], _num(at("trust"))))
+        out.append(NeuronInfo(i, str(hk), str(at("coldkeys", "")), _tao(at("total_stake")),
+                              bool(at("validator_permit", False)), _axon_addr(at("axons", None)),
+                              [_frac(at("incentives")), 0.0], [_tao(at("emission")), 0.0], _frac(at("trust"))))
     return out
 
 
