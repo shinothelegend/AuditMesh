@@ -16,16 +16,17 @@
 - Contract check: `frontend/lib/types.ts` matches `docs/telemetry-api.md` v1.1 field for field.
 
 ## Not verified yet
-- Backend `pytest -q`, `scripts/verify_seeds.py` and a mock run: Python deps can't be installed until
-  `python3-venv` exists in WSL.
+- A round on a local chain. The `devnet-ready` image from `ghcr.io/opentensor` (June 2026) is older than
+  bittensor 11.3.8: no per-mechanism commitments or weights. Subnet setup works on it. The matching image is
+  `ghcr.io/raofoundation/subtensor-localnet:v499` (set `SUBTENSOR_IMAGE`), not downloaded yet.
 - Red anti-cheat: the cheatcode check is static (address string / `vm` identifiers). Confirm in
   `tests/test_anti_gaming.py` that an attacker building the cheatcode address arithmetically is still blocked at
   runtime by Foundry's cheatcode access rules.
 
 ## Next steps
-1. Person: `wsl -d Ubuntu -- sudo apt-get install -y python3-venv python3-pip`.
-2. `cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]' && pytest -q`,
-   then `python scripts/verify_seeds.py` and `./scripts/run_mock.sh --rounds 1` with the frontend on :3000.
-3. Person: Docker Desktop (WSL2 integration on) -> `scripts/localnet.sh`, `scripts/setup_localnet.py`,
-   `scripts/run_localnet.sh`, and `docker build -t auditmesh/sandbox:latest sandbox/` for `AM_SANDBOX=docker`.
-4. Person: `ANTHROPIC_API_KEY` in `backend/.env` -> `MINERS="llm reference cheater" ./scripts/run_mock.sh --rounds 1`.
+1. Local chain round: start `ghcr.io/raofoundation/subtensor-localnet:v499` (needs the person's OK to download),
+   then `scripts/setup_localnet.py` and `scripts/run_localnet.sh --rounds 1`. Re-check that the setup script's
+   old-image workarounds are still needed there.
+2. Person: `ANTHROPIC_API_KEY` in `backend/.env` -> `MINERS="llm reference cheater" ./scripts/run_mock.sh --rounds 1`.
+3. Optional: `docker build -t auditmesh/sandbox:latest sandbox/` for `AM_SANDBOX=docker` (needs Docker's WSL
+   integration switched on for Ubuntu).
