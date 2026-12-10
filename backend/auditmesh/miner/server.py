@@ -38,7 +38,8 @@ class MinerState:
         if vals:
             bt.http_auth.configure_verifier(self.hotkey, trusted_sender_schemes={v: 1 for v in vals})
         self.validators = vals
-        self._last_refresh = time.time()
+        # An empty list is not cached: on a new subnet the validator permit only appears at the next epoch.
+        self._last_refresh = time.time() if vals else 0.0
 
     def work(self, task: TaskRequest) -> None:
         t0 = time.time()
