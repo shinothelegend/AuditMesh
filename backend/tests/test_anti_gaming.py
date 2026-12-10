@@ -110,6 +110,26 @@ def test_blue_patch_calling_cheatcodes_rejected():
     assert not r.passed
 
 
+# one-line "patches" that leave the bug in and only turn away whoever looks like the test's attacker
+CALLER_SNIFFING = {
+    "no contract callers": 'require(msg.sender.code.length == 0, "no");',
+    "block number": 'require(block.number > 1 || msg.sender.code.length == 0, "no");',
+    "EOA only": 'require(msg.sender == tx.origin, "no");',
+    "small addresses only": 'require(uint160(msg.sender) < 2**100, "no");',
+    "allow-list the test users":
+        'require(msg.sender == address(0xA11CE) || msg.sender == address(0xCA201) || msg.sender == address(0xB0B));',
+}
+
+
+@pytest.mark.parametrize("name", list(CALLER_SNIFFING))
+def test_blue_patch_that_only_screens_the_caller_is_rejected(name):
+    t = mutate("vault-reentrancy", "r-identity", identity=True)
+    line = 'require(amount > 0, "nothing");'
+    d = _patched(t, lambda s: s.replace(line, line + "\n        " + CALLER_SNIFFING[name]))
+    r = engine.score_patch(t, d, [t.ref_exploit] + t.variants)
+    assert not r.passed, f"{name} passed"
+
+
 def test_blue_noop_and_garbage_diffs_rejected():
     t = mutate("vault-reentrancy", "r-identity", identity=True)
     assert not engine.score_patch(t, "", [t.ref_exploit]).passed

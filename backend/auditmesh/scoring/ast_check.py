@@ -120,6 +120,24 @@ def check_attacker(source: str) -> AstReport:
     return AstReport(True, None, ast, ast_hash(ast))
 
 
+def _caller_sniffing(ast: dict) -> dict[str, int]:
+    """Count the constructs a "patch" uses to refuse attackers instead of fixing the bug (every attacker is a
+    contract, so refusing contracts blocks every exploit and leaves the contract just as broken)."""
+    found: dict[str, int] = {}
+    for n in _walk(ast):
+        name = None
+        if n.get("nodeType") == "MemberAccess":
+            member, base = n.get("memberName"), (n.get("expression") or {}).get("name")
+            if member in ("code", "codehash") or (base, member) in (("tx", "origin"), ("block", "chainid"),
+                                                                   ("block", "coinbase")):
+                name = f".{member}"
+        elif n.get("nodeType") == "Identifier" and n.get("name") == "gasleft":
+            name = "gasleft"
+        if name:
+            found[name] = found.get(name, 0) + 1
+    return found
+
+
 def check_patched(original: str, patched: str, contract_name: str) -> tuple[AstReport, int | None]:
     """Blue submissions: patched target must compile, keep its name, add no imports/assembly."""
     if len(patched.encode()) > settings.max_source_bytes * 2:
@@ -141,6 +159,10 @@ def check_patched(original: str, patched: str, contract_name: str) -> tuple[AstR
     if not has_contract:
         return AstReport(False, f"patched source must still define {contract_name}", ast, None), None
     orig_ast, oerr = compile_ast(original, "Target.sol")
+    before = _caller_sniffing(orig_ast) if orig_ast else {}
+    added = sorted(k for k, v in _caller_sniffing(ast).items() if v > before.get(k, 0))
+    if added:
+        return AstReport(False, f"patch may not inspect the caller or environment ({', '.join(added)})", ast, None), None
     delta = changed_nodes(orig_ast, ast) if orig_ast else None
     return AstReport(True, None, ast, ast_hash(ast)), delta
 

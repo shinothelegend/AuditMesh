@@ -44,7 +44,8 @@ class TaskRequest(BaseModel):
     )
     patchInterface: str = (
         "Submit a unified diff against Target.sol (the exact source given). The patched contract must keep its "
-        "name, compile, pass all unit tests and an honest-user flow, and block every exploit."
+        "name, compile, pass all unit tests and an honest-user flow, and block every exploit. It may not add "
+        ".code, .codehash, tx.origin, gasleft, block.chainid or block.coinbase."
     )
 
 
