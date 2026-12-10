@@ -24,6 +24,7 @@ class MinerState:
         self.strategy = strategy
         self.hotkey = wallet.hotkey.ss58_address
         self.payloads: dict[tuple[str, str], ExploitPayload | PatchPayload] = {}
+        self.deadlines: dict[tuple[str, str], float] = {}
         self.validators: set[str] = set()
         self._last_refresh = 0.0
         self.lock = threading.Lock()
@@ -59,6 +60,7 @@ class MinerState:
         h = payload_hash(payload)
         with self.lock:
             self.payloads[(task.roundId, task.phase)] = payload
+            self.deadlines[(task.roundId, task.phase)] = task.deadline
         block = self.chain.commit(self.wallet, MECH[task.phase], commitment_string(task.roundId, h))
         log.info("committed %s/%s %s at block %s after %.1fs", task.roundId, task.phase, h[:20], block, time.time() - t0)
 
@@ -96,8 +98,12 @@ def create_app(state: MinerState) -> FastAPI:
         req = RevealRequest.model_validate_json(body)
         with state.lock:
             p = state.payloads.get((req.roundId, req.phase))
+            deadline = state.deadlines.get((req.roundId, req.phase), 0.0)
         if p is None:
             raise HTTPException(404, "nothing for this round")
+        # Revealing early would let a rival with a validator permit copy the answer. 2s allows for clock skew.
+        if time.time() < deadline - 2:
+            raise HTTPException(425, "deadline not reached")
         return RevealResponse(roundId=req.roundId, phase=req.phase,
                               exploit=p if req.phase == "red" else None, patch=p if req.phase == "blue" else None)
 
