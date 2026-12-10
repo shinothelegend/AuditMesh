@@ -64,7 +64,7 @@ VARS = [
     ("AM_MINER_TRIES", "3", "self-check retries", False),
     ("API_PORT", "8000", "telemetry API port", False),
     ("MINERS", "per script", "miner strategies", False),
-    ("SUBTENSOR_IMAGE", "ghcr.io/opentensor/subtensor-localnet:devnet-ready", "localnet image", False),
+    ("SUBTENSOR_IMAGE", "ghcr.io/raofoundation/subtensor-localnet:v499", "localnet image", False),
 ]
 
 

@@ -73,7 +73,7 @@ Useful variations:
 
 ```bash
 cd backend && . .venv/bin/activate
-./scripts/localnet.sh                                   # docker: ghcr.io/opentensor/subtensor-localnet:devnet-ready
+./scripts/localnet.sh                                   # docker: ghcr.io/raofoundation/subtensor-localnet:v499
 python scripts/setup_localnet.py                        # wallets, subnet, 2 mechanisms, 60/40, commit-reveal, registrations, stake
 AM_NETUID=<printed netuid> ./scripts/run_localnet.sh --rounds 0
 ```
