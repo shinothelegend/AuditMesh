@@ -3,7 +3,7 @@
   python scripts/check_env.py                  # mock run (default)
   python scripts/check_env.py --mode localnet  # local subtensor (needs Docker + AM_NETUID)
   python scripts/check_env.py --mode docker    # Docker scoring sandbox
-  python scripts/check_env.py --mode llm       # Claude miner
+  python scripts/check_env.py --mode llm       # AI miner
   python scripts/check_env.py --mode all
 
 Exit code 0 when the chosen mode has everything it needs, 1 otherwise. Stdlib only, so it runs before
@@ -58,8 +58,11 @@ VARS = [
     ("AM_MOCK_BLOCK_TIME", "1.0", "mock block seconds", False),
     ("AM_MOCK_TEMPO", "360", "mock tempo blocks", False),
     ("AM_WALLET_PATH", "$AM_DATA_DIR/wallets", "dev wallets", False),
-    ("ANTHROPIC_API_KEY", "", "Claude miner key", True),
-    ("AM_MINER_MODEL", "claude-opus-5-5", "Claude miner model", False),
+    ("AM_MINER_PROVIDER", "first with a key", "anthropic | gemini | groq", False),
+    ("ANTHROPIC_API_KEY", "", "AI miner key (Claude)", True),
+    ("GEMINI_API_KEY", "", "AI miner key (Gemini)", True),
+    ("GROQ_API_KEY", "", "AI miner key (Groq)", True),
+    ("AM_MINER_MODEL", "per provider", "AI miner model", False),
     ("AM_MINER_EFFORT", "medium", "low | medium | high", False),
     ("AM_MINER_TRIES", "3", "self-check retries", False),
     ("API_PORT", "8000", "telemetry API port", False),
@@ -102,8 +105,8 @@ def mode_problems(mode: str, miners: list[str]) -> list[str]:
             r = subprocess.run(["docker", "image", "inspect", img], capture_output=True)
             if r.returncode:
                 out.append(f"AM_SANDBOX_IMAGE: image {img!r} not built (docker build -t {img} sandbox/)")
-    if mode in ("llm", "all") and not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-        out.append("ANTHROPIC_API_KEY is required for the Claude miner (--strategy llm)")
+    if mode in ("llm", "all"):
+        out += config.llm_problems()
     return list(dict.fromkeys(out))
 
 
