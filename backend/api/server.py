@@ -111,16 +111,18 @@ async def stream(request: Request):
         last = store.last_event_id()
         last_ping = time.time()
         last_round_emit = 0.0
+        last_phase = (r["id"], r["phase"]) if r else None
         while True:
             if await request.is_disconnected():
                 break
             for eid, typ, doc in store.events_after(last):
                 last = eid
                 if typ == "round":
-                    # throttle round ticks to 1/s, but never drop a phase change
-                    if time.time() - last_round_emit < 1.0 and doc.get("phase") not in ("closed", "scoring"):
+                    # throttle round ticks to 1/s, but never drop a new round or a phase change
+                    key = (doc.get("id"), doc.get("phase"))
+                    if time.time() - last_round_emit < 1.0 and key == last_phase:
                         continue
-                    last_round_emit = time.time()
+                    last_round_emit, last_phase = time.time(), key
                 if typ in ("submission", "trace"):
                     rid = doc.get("roundId") or doc.get("submissionId", "").split("-m")[0]
                     if not _closed(rid):
