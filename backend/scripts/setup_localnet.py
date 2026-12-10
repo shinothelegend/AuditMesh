@@ -106,6 +106,10 @@ def main() -> None:
         AdminUtils.sudo_set_mechanism_emission_split(netuid, SPLIT), owner))
     retry("commit-reveal on", lambda: sub.execute(
         bt.SetHyperparameter(netuid=netuid, name="commit_reveal_weights_enabled", value=True), owner))
+    # The image's 10-block (2.5s) cycle is shorter than a drand round, so weight commits are rejected, and a validator
+    # counts as inactive after ~35s, which zeroes incentives. 100 blocks (25s) fixes both.
+    retry("tempo = 100 blocks (local sudo)", lambda: sub.submit_call(
+        Sudo.sudo(sub.compose(AdminUtils.sudo_set_tempo(netuid, 100))), alice))
 
     for w in [validator] + miners:
         # Raw calls: the SDK intent pre-checks read storage (CollateralLockShare) that the public localnet lacks.
