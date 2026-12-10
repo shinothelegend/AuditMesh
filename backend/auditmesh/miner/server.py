@@ -29,9 +29,11 @@ class MinerState:
         self._last_refresh = 0.0
         self.lock = threading.Lock()
 
-    def refresh_validators(self) -> None:
+    def refresh_validators(self, sender: Optional[str] = None) -> None:
         import bittensor as bt
-        if time.time() - self._last_refresh < 30:
+        # a sender we do not know yet gets a sooner re-check: permits change at each epoch
+        max_age = 30 if sender is None or sender in self.validators else 5
+        if time.time() - self._last_refresh < max_age:
             return
         st = self.chain.state()
         vals = {n.hotkey for n in st.neurons if n.is_validator}
@@ -72,7 +74,7 @@ def create_app(state: MinerState) -> FastAPI:
 
     async def auth(request: Request, path: str) -> bytes:
         body = await request.body()
-        state.refresh_validators()
+        state.refresh_validators(request.headers.get(bt.http_auth.HEADER_HOTKEY))
         try:
             caller = bt.http_auth.verify(dict(request.headers), body, method="POST", path=path,
                                          self_hotkey_ss58=state.hotkey)

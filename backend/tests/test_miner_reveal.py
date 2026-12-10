@@ -13,7 +13,7 @@ def test_reveal_is_refused_until_the_deadline(monkeypatch):
 
     state = server.MinerState(Wallet(), chain=None, strategy="reference")
     state.validators = {"hk-val"}
-    monkeypatch.setattr(state, "refresh_validators", lambda: None)
+    monkeypatch.setattr(state, "refresh_validators", lambda *_: None)
 
     class Caller:
         hotkey_ss58 = "hk-val"
