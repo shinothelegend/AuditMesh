@@ -22,4 +22,8 @@ for s in "${MINERS[@]}"; do
   port=$((port+1)); i=$((i+1))
 done
 "$PYTHON" -m uvicorn api.server:app --host 0.0.0.0 --port "$API_PORT" > data/logs/api.log 2>&1 & pids+=($!)
+# Miners take a few seconds to import and register; the first round must not start before they listen.
+for p in $(seq 8101 $((port-1))); do
+  for _ in $(seq 60); do curl -sf -m 2 "http://$AXON_HOST:$p/health" >/dev/null && break; sleep 1; done
+done
 "$PYTHON" -m neurons.validator "$@"
