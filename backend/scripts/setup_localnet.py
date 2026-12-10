@@ -49,6 +49,8 @@ def retry(desc: str, fn, tries: int = 30, wait: float = 3.0):
     for i in range(tries):
         try:
             out = fn()
+            if hasattr(out, "raise_for_failure"):  # the SDK returns failed extrinsics instead of raising
+                out.raise_for_failure()
             print(f"  ok   {desc}")
             return out
         except Exception as e:  # noqa: BLE001

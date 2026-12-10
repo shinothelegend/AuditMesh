@@ -193,10 +193,11 @@ class BittensorChain:
         self.sub = bt.SyncClient(self.network)
 
     def block(self) -> int:
-        return int(self.sub.block())
+        return int(self.sub.block)  # a property on SyncClient
 
     def commit(self, wallet, mechid: int, data: str) -> int:
-        self.sub.execute(self.bt.SetChannelCommitment(netuid=self.netuid, mechid=mechid, channel=0, data=data), wallet)
+        self.sub.execute(self.bt.SetChannelCommitment(netuid=self.netuid, mechid=mechid, channel=0, data=data),
+                         wallet).raise_for_failure()  # execute() reports chain errors in the result, it does not raise
         return self.block()
 
     def get_commitment(self, hotkey: str, mechid: int) -> Optional[ChainCommitment]:
@@ -208,7 +209,8 @@ class BittensorChain:
         return ChainCommitment(str(data or ""), int(block or 0))
 
     def set_weights(self, wallet, mechid: int, uids: list[int], weights: list[float]) -> None:
-        self.sub.execute(self.bt.SetWeights(netuid=self.netuid, uids=uids, weights=weights, mechid=mechid), wallet)
+        self.sub.execute(self.bt.SetWeights(netuid=self.netuid, uids=uids, weights=weights, mechid=mechid),
+                         wallet).raise_for_failure()
 
     def _graph(self, mechid: int) -> dict:
         from bittensor.settings import GLOBAL_MAX_SUBNET_COUNT

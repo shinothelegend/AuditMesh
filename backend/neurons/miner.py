@@ -38,7 +38,7 @@ def main() -> None:
         import bittensor as bt
         ip, port = axon.rsplit(":", 1)
         try:
-            chain.sub.execute(bt.ServeAxon(netuid=settings.netuid, ip=ip, port=int(port)), wallet)
+            chain.sub.execute(bt.ServeAxon(netuid=settings.netuid, ip=ip, port=int(port)), wallet).raise_for_failure()
         except Exception as e:  # serving rate limit: already served
             logging.warning("serve_axon: %s", e)
     uvicorn.run(create_app(MinerState(wallet, chain, args.strategy)), host=args.host, port=args.port, log_level="warning")
