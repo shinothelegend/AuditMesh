@@ -42,6 +42,20 @@ def parse_commitment(data: str) -> tuple[Optional[str], Optional[str]]:
     return None, None
 
 
+def _network_label(network: str) -> str:
+    """Metagraph.network in the telemetry contract is one of mock | local | test | finney."""
+    n = (network or "").lower()
+    if n.endswith("mock"):
+        return "mock"
+    if n in ("test", "finney"):
+        return n
+    if "test.finney" in n:
+        return "test"
+    if "entrypoint-finney" in n or n.endswith("finney.opentensor.ai:443"):
+        return "finney"
+    return "local"
+
+
 @dataclass
 class Miner:
     uid: int
@@ -263,7 +277,7 @@ class RoundRunner:
         st = self.chain.state()
         ema = self.store.get_ema()
         doc = {
-            "netuid": st.netuid, "network": "mock" if st.network.endswith("mock") else "local" if "local" in st.network or "127.0.0.1" in st.network else st.network, "block": st.block,
+            "netuid": st.netuid, "network": _network_label(st.network), "block": st.block,
             "tempo": st.tempo, "mechanismCount": st.mechanism_count, "split": st.split,
             "neurons": [{
                 "uid": n.uid, "hotkey": n.hotkey, "coldkey": n.coldkey, "stake": f"{n.stake:.4f}",
